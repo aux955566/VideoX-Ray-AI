@@ -1,0 +1,9 @@
+# Core CPU-compatible dependencies for VideoX-Ray AI (no paid APIs required).
+# For optional speech, audio-feature, OCR, or vision models, see pyproject.toml.
+streamlit>=1.32,<2
+opencv-python-headless>=4.9,<5
+pyscenedetect[opencv]>=0.6.3,<1
+Pillow>=10,<14
+pydantic>=2.6,<3
+python-dotenv>=1,<2
+numpy>=1.26,<3

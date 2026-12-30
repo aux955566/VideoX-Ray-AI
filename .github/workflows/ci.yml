@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Install VideoX-Ray AI and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,web,pyav]"
+
+      - name: Run ruff lint check
+        run: ruff check backend frontend tests
+
+      - name: Verify Streamlit frontend syntax
+        run: python -m py_compile frontend/app.py
+
+      - name: Run pytest test suite
+        run: pytest -v

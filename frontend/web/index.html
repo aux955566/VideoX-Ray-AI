@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VideoX-Ray AI — Local Video Analysis Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%230ea5e9'/%3E%3Cstop offset='1' stop-color='%2310b981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Ctext x='32' y='41' font-family='sans-serif' font-weight='800' font-size='26' text-anchor='middle' fill='%2306131f'%3EXR%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">XR</div>
+      <div>
+        <h1>VideoX-Ray AI</h1>
+        <p class="subtitle">Local-first video reverse-engineering &amp; recreation blueprint studio</p>
+      </div>
+    </div>
+    <div id="env-badges" class="env-badges" aria-live="polite"></div>
+  </header>
+
+  <main class="container">
+    <section class="disclaimer" role="note">
+      <strong>Evidence discipline:</strong> Observable measurements (<code>observed</code>), plausible interpretations (<code>inferred</code>), and unverifiable production details (<code>unknown</code>) are labeled separately. Attention signals are heuristic estimates, never actual viewer retention.
+    </section>
+
+    <section class="panel upload-panel" aria-labelledby="upload-heading">
+      <div class="upload-grid">
+        <div>
+          <h2 id="upload-heading">1. Upload a video</h2>
+          <label id="dropzone" class="dropzone" for="video-input">
+            <input id="video-input" type="file" accept=".mp4,.mov,.mkv,.webm,.m4v,.avi,video/*" />
+            <span class="dropzone-title">Drop a video file here or click to browse</span>
+            <span class="dropzone-meta" id="file-summary">MP4, MOV, MKV, WebM, M4V, AVI — processed locally on this machine</span>
+          </label>
+          <div class="action-row">
+            <button id="analyze-btn" type="button" class="btn btn-primary" disabled>Analyze video</button>
+            <button id="demo-btn" type="button" class="btn btn-secondary">Try synthetic demo clip</button>
+          </div>
+        </div>
+
+        <fieldset class="options-box">
+          <legend>2. Analysis options</legend>
+          <label class="toggle-row">
+            <input id="opt-audio-analysis" type="checkbox" checked />
+            <span>Analyze audio energy, silence &amp; spikes</span>
+          </label>
+          <label class="toggle-row">
+            <input id="opt-transcription" type="checkbox" />
+            <span>Transcribe speech <small>(optional Whisper)</small></span>
+          </label>
+          <label class="toggle-row">
+            <input id="opt-ocr" type="checkbox" />
+            <span>Detect on-screen text <small>(optional EasyOCR/PaddleOCR)</small></span>
+          </label>
+          <label class="toggle-row">
+            <input id="opt-vision" type="checkbox" />
+            <span>Local CLIP / VLM tags <small>(optional transformers)</small></span>
+          </label>
+          <div class="option-inline">
+            <label for="opt-whisper-model">Whisper model</label>
+            <select id="opt-whisper-model">
+              <option value="tiny">tiny (fastest CPU)</option>
+              <option value="base" selected>base (balanced)</option>
+              <option value="small">small (higher accuracy)</option>
+            </select>
+          </div>
+          <div class="option-inline">
+            <label for="opt-max-scenes">Max scenes</label>
+            <input id="opt-max-scenes" type="number" min="5" max="200" value="60" />
+          </div>
+        </fieldset>
+      </div>
+
+      <div id="progress-wrap" class="progress-wrap" hidden>
+        <div class="progress-head">
+          <span id="progress-stage">Preparing…</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar-el">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <p id="progress-msg" class="progress-msg"></p>
+      </div>
+
+      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+    </section>
+
+    <section id="results-section" hidden aria-live="polite">
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="export-bar">
+        <div class="export-meta">
+          <strong id="report-source-name"></strong>
+          <span id="report-status-pill" class="pill"></span>
+        </div>
+        <div class="export-actions">
+          <a id="dl-json" class="btn btn-secondary btn-sm" download>Export JSON</a>
+          <a id="dl-md" class="btn btn-secondary btn-sm" download>Export Markdown</a>
+          <a id="dl-srt" class="btn btn-secondary btn-sm" download hidden>Export SRT</a>
+        </div>
+      </div>
+
+      <div class="tabs-bar" role="tablist" aria-label="Analysis report sections">
+        <button role="tab" aria-selected="true" aria-controls="panel-overview" id="tab-overview" class="tab-btn active" type="button">Overview</button>
+        <button role="tab" aria-selected="false" aria-controls="panel-scenes" id="tab-scenes" class="tab-btn" type="button" tabindex="-1">Scenes &amp; Frames</button>
+        <button role="tab" aria-selected="false" aria-controls="panel-editing" id="tab-editing" class="tab-btn" type="button" tabindex="-1">Editing &amp; Visual</button>
+        <button role="tab" aria-selected="false" aria-controls="panel-audio" id="tab-audio" class="tab-btn" type="button" tabindex="-1">Audio &amp; Speech</button>
+        <button role="tab" aria-selected="false" aria-controls="panel-attention" id="tab-attention" class="tab-btn" type="button" tabindex="-1">Attention Heuristics</button>
+        <button role="tab" aria-selected="false" aria-controls="panel-blueprint" id="tab-blueprint" class="tab-btn" type="button" tabindex="-1">Recreation Blueprint</button>
+        <button role="tab" aria-selected="false" aria-controls="panel-full" id="tab-full" class="tab-btn" type="button" tabindex="-1">Full Report</button>
+      </div>
+
+      <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" class="tab-panel panel"></div>
+      <div id="panel-scenes" role="tabpanel" aria-labelledby="tab-scenes" class="tab-panel panel" hidden></div>
+      <div id="panel-editing" role="tabpanel" aria-labelledby="tab-editing" class="tab-panel panel" hidden></div>
+      <div id="panel-audio" role="tabpanel" aria-labelledby="tab-audio" class="tab-panel panel" hidden></div>
+      <div id="panel-attention" role="tabpanel" aria-labelledby="tab-attention" class="tab-panel panel" hidden></div>
+      <div id="panel-blueprint" role="tabpanel" aria-labelledby="tab-blueprint" class="tab-panel panel" hidden></div>
+      <div id="panel-full" role="tabpanel" aria-labelledby="tab-full" class="tab-panel panel" hidden></div>
+    </section>
+  </main>
+
+  <dialog id="lightbox" class="lightbox" aria-label="Frame preview">
+    <div class="lightbox-head">
+      <span id="lightbox-caption">Frame preview</span>
+      <button id="lightbox-close" type="button" class="btn btn-secondary btn-sm">Close</button>
+    </div>
+    <img id="lightbox-img" alt="Expanded scene frame" />
+  </dialog>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

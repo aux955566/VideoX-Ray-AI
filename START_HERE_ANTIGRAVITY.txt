@@ -1,0 +1,8 @@
+OPEN THIS FOLDER IN ANTIGRAVITY.
+
+1. Read AGENTS.md first.
+2. Open docs/ANTIGRAVITY_ONE_SHOT_PROMPT.md.
+3. Paste the prompt into Antigravity Agent chat.
+4. Ask it to implement, run tests, and report what works.
+
+Default assumptions: Python 3.11, local-first, CPU-compatible baseline, Streamlit web UI, optional local AI models, no paid APIs.
